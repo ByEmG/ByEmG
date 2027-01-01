@@ -1,8 +1,13 @@
-"""Builds assets/header.svg, the one image on the GitHub profile.
+"""Builds the profile banner in two themes:
 
+    assets/header-light.svg
+    assets/header-dark.svg
+
+The README shows one or the other to match the reader's GitHub theme.
 Every word is converted to vector outlines from the bundled fonts, so the
-header looks identical on every device. Edit the TEXT block below, then run:
+banner looks identical on every device. Edit the TEXT block below, then run:
 
+    pip install fonttools brotli
     python3 tools/gen.py
 """
 import os
@@ -12,26 +17,21 @@ from fontTools.pens.transformPen import TransformPen
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(HERE, "fonts")
-OUT = os.path.join(os.path.dirname(HERE), "assets", "header.svg")
+ASSETS = os.path.join(os.path.dirname(HERE), "assets")
 
 # ---------------- TEXT ----------------
-ROLE = "CLIENT-FACING APPLIED AI ENGINEER"
+NAME = "PIERRE EMMANUEL GÉRARD"
 PLACE = "LEEDS, UNITED KINGDOM"
-NAME_1 = "Pierre Emmanuel"
-NAME_2 = "Gérard"
-LEDE = ["I turn client workflows into",
-        "software requirements, and work with",
-        "engineering teams to deliver them."]
-FACTS = [("NOW", "Founder and Technical Lead"),
-         ("STUDYING", "BSc Applied AI, Bradford"),
-         ("OPEN TO", "Graduate roles in the UK, May 2027")]
+HEAD = ["I turn client workflows", "into working software."]
+SUB = "Client-facing applied AI engineer. Founder and Technical Lead at Afryx Labs."
+STATUS = "OPEN TO UK GRADUATE ROLES FROM MAY 2027"
+LINK = "PIERREANKOUANE.DEV"
 
-# ---------------- COLOURS ----------------
-PAPER = "#F3F0E8"
-INK = "#1A1917"
-MUTED = "#6E695F"
-RULE = "#D9D4C7"
-ACCENT = "#B5562A"
+# ---------------- THEMES ----------------
+THEMES = {
+    "light": dict(bg="#F5F3EE", ink="#161615", muted="#75716A", rule="#DEDAD0"),
+    "dark": dict(bg="#111110", ink="#F2F0EA", muted="#8F8B83", rule="#2B2A27"),
+}
 
 
 class PathFont:
@@ -48,6 +48,8 @@ class PathFont:
                     continue
                 for sub in lookup.SubTable:
                     if lookup.LookupType == 9:
+                        if sub.ExtensionLookupType != 2:
+                            continue
                         sub = sub.ExtSubTable
                     if getattr(sub, "Format", None) == 1:
                         firsts = sub.Coverage.glyphs
@@ -101,50 +103,44 @@ class PathFont:
         return f'<path d="{d}" fill="{fill}"/>'
 
 
-SERIF = PathFont("InstrumentSerif-Regular.woff")
-SERIF_I = PathFont("InstrumentSerif-Italic.woff")
 SANS = PathFont("Inter-Regular.otf")
 SANS_M = PathFont("Inter-Medium.otf")
+SANS_B = PathFont("Inter-Bold.ttf")
+
+W, H, M = 1200, 460, 64
 
 
-def build():
-    W, H, M = 1200, 590, 72
-    parts = [f'<rect width="{W}" height="{H}" rx="20" fill="{PAPER}"/>']
+def build(name, t):
+    p = [f'<rect width="{W}" height="{H}" rx="16" fill="{t["bg"]}"/>']
 
-    # top line
-    parts.append(SANS_M.path(ROLE, M, 92, 14, INK, tracking=0.12))
-    parts.append(SANS_M.path(PLACE, W - M, 92, 14, MUTED, tracking=0.12, anchor="end"))
-    parts.append(f'<rect x="{M}" y="118" width="{W - 2*M}" height="1" fill="{RULE}"/>')
+    # top row
+    p.append(SANS_M.path(NAME, M, 76, 13, t["ink"], tracking=0.14))
+    p.append(SANS_M.path(PLACE, W - M, 76, 13, t["muted"], tracking=0.14, anchor="end"))
 
-    # name
-    size = 150
-    parts.append(SERIF.path(NAME_1, M - 4, 274, size, INK, tracking=-0.012))
-    w2 = SERIF_I.width(NAME_2, size, tracking=-0.012)
-    parts.append(SERIF_I.path(NAME_2, M - 4, 412, size, INK, tracking=-0.012))
-    parts.append(f'<circle cx="{M - 4 + w2 + 18:.1f}" cy="{412 - 10}" r="10" fill="{ACCENT}"/>')
+    # headline
+    size = 88
+    for i, line in enumerate(HEAD):
+        p.append(SANS_B.path(line, M - 3, 194 + i * size * 1.08, size, t["ink"], tracking=-0.035))
 
-    # lede, set to the right of the second line
-    lx = M - 4 + w2 + 110
-    for i, line in enumerate(LEDE):
-        parts.append(SANS.path(line, lx, 350 + i * 31, 21, MUTED))
+    # sub line
+    p.append(SANS.path(SUB, M, 352, 21, t["muted"]))
 
-    # facts
-    parts.append(f'<rect x="{M}" y="462" width="{W - 2*M}" height="1" fill="{RULE}"/>')
-    col = (W - 2 * M) / len(FACTS)
-    for i, (label, value) in enumerate(FACTS):
-        x = M + i * col
-        parts.append(SANS_M.path(label, x, 506, 12.5, MUTED, tracking=0.12))
-        parts.append(SANS.path(value, x, 538, 19, INK))
+    # bottom row
+    p.append(f'<rect x="{M}" y="388" width="{W - 2 * M}" height="1" fill="{t["rule"]}"/>')
+    p.append(SANS_M.path(STATUS, M, 424, 13, t["muted"], tracking=0.14))
+    p.append(SANS_M.path(LINK, W - M, 424, 13, t["ink"], tracking=0.14, anchor="end"))
 
-    title = f"{NAME_1} {NAME_2}, {ROLE.title()}"
+    title = "Pierre Emmanuel Gérard. " + " ".join(HEAD)
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
-           f'role="img" aria-label="{title}"><title>{title}</title>' + "".join(parts) + "</svg>\n")
-    assert "—" not in svg
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w", encoding="utf-8") as f:
+           f'role="img" aria-label="{title}"><title>{title}</title>' + "".join(p) + "</svg>\n")
+    assert "\u2014" not in svg
+    os.makedirs(ASSETS, exist_ok=True)
+    out = os.path.join(ASSETS, f"header-{name}.svg")
+    with open(out, "w", encoding="utf-8") as f:
         f.write(svg)
-    return lx
+    return out
 
 
 if __name__ == "__main__":
-    print("lede x:", round(build()))
+    for name, theme in THEMES.items():
+        print(build(name, theme))

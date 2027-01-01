@@ -1,4 +1,10 @@
-<img src="assets/header.svg" width="100%" alt="Pierre Emmanuel Gérard. Client-facing applied AI engineer in Leeds. Founder and Technical Lead of Afryx Labs, studying BSc Applied AI at Bradford, open to UK graduate roles from May 2027."/>
+<a href="https://pierreankouane.dev">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/header-light.svg">
+    <img src="assets/header-light.svg" width="100%" alt="Pierre Emmanuel Gérard. I turn client workflows into working software. Client-facing applied AI engineer in Leeds, Founder and Technical Lead at Afryx Labs, studying BSc Applied AI at Bradford, open to UK graduate roles from May 2027.">
+  </picture>
+</a>
 
 <br/>
 
